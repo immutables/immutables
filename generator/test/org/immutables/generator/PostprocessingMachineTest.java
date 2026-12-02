@@ -522,4 +522,34 @@ public class PostprocessingMachineTest {
 								"import a.T;",
 								"class X { T.SET_OPT s; }"));
 	}
+
+	@Test
+	public void staticAndStarImportsDoNotHideTypeImports() {
+		CharSequence rewritten = ImportRewriter.rewrite(LINES.join(
+				"package start;",
+				"import static com.google.common.collect.ImmutableList.toImmutableList;",
+				"import static com.google.common.collect.ImmutableSet.*;",
+				"import com.example.Outer.*;",
+				"class X {",
+				"  com.google.common.collect.ImmutableList<String> list;",
+				"  com.google.common.collect.ImmutableSet<String> set;",
+				"  com.example.Outer outer;",
+				"}"));
+
+		check(rewritten).hasToString(LINES.join(
+				"package start;",
+				"import com.example.Outer;",
+				"import com.google.common.collect.ImmutableList;",
+				"import com.google.common.collect.ImmutableSet;",
+				"import static com.google.common.collect.ImmutableList.toImmutableList;",
+				"import static com.google.common.collect.ImmutableSet.*;",
+				"import com.example.Outer.*;",
+				"",
+				"",
+				"class X {",
+				"  ImmutableList<String> list;",
+				"  ImmutableSet<String> set;",
+				"  Outer outer;",
+				"}"));
+	}
 }
