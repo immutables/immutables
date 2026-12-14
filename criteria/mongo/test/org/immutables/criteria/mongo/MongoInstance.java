@@ -73,8 +73,12 @@ class MongoInstance implements AutoCloseable {
    * or real (stand-alone database or docker container).
    */
   boolean isRealMongo() {
+    return isRealMongo(database());
+  }
+
+  static boolean isRealMongo(MongoDatabase database) {
     Bson buildInfo = BsonDocument.parse("{buildInfo:1}");
-    return Single.fromPublisher(database().runCommand(buildInfo))
+    return Single.fromPublisher(database.runCommand(buildInfo))
             .map(bson -> bson.containsKey("gitVersion") && bson.containsKey("version"))
             .onErrorReturn(x -> false)
             .blockingGet();

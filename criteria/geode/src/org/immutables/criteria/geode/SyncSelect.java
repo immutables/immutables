@@ -66,6 +66,12 @@ class SyncSelect implements Callable<Iterable<Object>> {
   public Iterable<Object> call() throws Exception {
 
     Query query = operation.query();
+
+    if (query.locale().isPresent()) {
+      // refusing rather than answering in another order, which a caller cannot notice
+      throw new UnsupportedOperationException("Collation (locale) not yet supported by " + GeodeBackend.class.getSimpleName());
+    }
+
     Oql oql = session.oqlGenerator().generate(query);
 
     if (GeodeBackend.logger.isLoggable(Level.FINE)) {
