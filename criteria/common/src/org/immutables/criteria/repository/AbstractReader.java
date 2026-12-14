@@ -27,6 +27,7 @@ import org.immutables.criteria.matcher.Projection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -64,6 +65,14 @@ public abstract class AbstractReader<R extends Reader<R>> implements Reader<R> {
 
     final List<Collation> collations = orderings.stream().map(x -> (Collation) x).collect(Collectors.toList());
     return newReader(query.addCollations(collations));
+  }
+
+  /**
+   * Compare values under {@code locale} when ordering. A backend which cannot honour it throws.
+   */
+  public R locale(Locale locale) {
+    Objects.requireNonNull(locale, "locale");
+    return newReader(query.withLocale(locale));
   }
 
   @Override

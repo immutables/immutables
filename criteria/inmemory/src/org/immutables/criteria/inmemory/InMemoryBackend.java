@@ -29,12 +29,15 @@ import org.immutables.criteria.expression.Expression;
 import org.immutables.criteria.expression.Query;
 import org.reactivestreams.Publisher;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Function;
@@ -127,14 +130,15 @@ public class InMemoryBackend implements Backend {
 
       // sort
       if (!query.collations().isEmpty()) {
+        // built once per query: a Collator is neither thread-safe nor cheap to create
+        final Comparator<Comparable<Object>> values = valueComparator(query.locale());
         Comparator<Object> comparator = null;
         for (Collation collation: query.collations()) {
           Function<Object, Comparable<Object>> fn = obj -> (Comparable<Object>) pathExtractor.extract(collation.path(), obj);
           // an absent value has to be ordered, not dereferenced. Missing values sort first when
           // ascending and, since the comparator is reversed below, last when descending. That is
           // the order mongo (and most other backends) produce for a null / missing attribute
-          Comparator<Object> newComparator = Comparator.comparing(fn,
-                  Comparator.nullsFirst(Comparator.<Comparable<Object>>naturalOrder()));
+          Comparator<Object> newComparator = Comparator.comparing(fn, Comparator.nullsFirst(values));
           if (!collation.direction().isAscending()) {
             newComparator = newComparator.reversed();
           }
@@ -172,6 +176,24 @@ public class InMemoryBackend implements Backend {
       }
 
       return Flowable.fromIterable(stream.collect(Collectors.toList()));
+    }
+
+    /**
+     * How two values of the same attribute compare. With a locale, strings compare under it.
+     */
+    @SuppressWarnings("unchecked")
+    private static Comparator<Comparable<Object>> valueComparator(Optional<Locale> locale) {
+      if (!locale.isPresent()) {
+        return (Comparator<Comparable<Object>>) (Comparator<?>) Comparator.naturalOrder();
+      }
+
+      final Collator collator = Collator.getInstance(locale.get());
+      return (left, right) -> {
+        if (left instanceof CharSequence && right instanceof CharSequence) {
+          return collator.compare(left.toString(), right.toString());
+        }
+        return left.compareTo(right);
+      };
     }
 
     private Publisher<WriteResult> update(StandardOperations.Update op) {
