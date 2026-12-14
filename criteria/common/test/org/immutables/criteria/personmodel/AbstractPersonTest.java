@@ -667,6 +667,51 @@ public abstract class AbstractPersonTest {
     this.check(this.repository().find(this.person.pets.any().with(pet -> pet.collar.tags.any().not(t -> t.is("rescue"))))).toList(Person::fullName).isOf("Adam");
   }
 
+  /** The conditions of a nested {@code any().with(...)} have to match one element, not several. */
+  @Test
+  public void iterableAnyNestedCompound() {
+    this.assumeFeature(Feature.ITERABLE_ANY);
+    final PersonGenerator generator = new PersonGenerator();
+
+    // the pet name is the same on both, so only the toy binding can tell them apart
+    // two toys, each satisfying one half of the condition and neither both
+    this.insert(generator.next().withFullName("split").withPets(
+            ImmutablePet.builder().name("fluffy").type(Pet.PetType.gecko)
+                    .toys(Arrays.asList(
+                            ImmutableToy.builder().name("ringy").type(ToyType.ring).build(),
+                            ImmutableToy.builder().name("roby").type(ToyType.robot).build()))
+                    .build()));
+
+    // a single toy satisfying both
+    this.insert(generator.next().withFullName("both").withPets(
+            ImmutablePet.builder().name("fluffy").type(Pet.PetType.cat)
+                    .toys(Arrays.asList(
+                            ImmutableToy.builder().name("ringy").type(ToyType.robot).build()))
+                    .build()));
+
+    // the nested any() alone
+    this.check(this.repository().find(this.person.pets.any().with(pet ->
+                    pet.toys.any().with(toy -> toy.name.is("ringy").and(toy.type.is(ToyType.robot))))))
+            .toList(Person::fullName).isOf("both");
+
+    // the same, beside a condition on the element it is nested in
+    this.check(this.repository().find(this.person.pets.any().with(pet ->
+                    pet.name.is("fluffy")
+                            .and(pet.toys.any().with(toy -> toy.name.is("ringy").and(toy.type.is(ToyType.robot)))))))
+            .toList(Person::fullName).isOf("both");
+
+    // the same question negated: no toy is both
+    this.check(this.repository().find(this.person.pets.any().with(pet ->
+                    pet.not(p -> p.toys.any().with(toy -> toy.name.is("ringy").and(toy.type.is(ToyType.robot)))))))
+            .toList(Person::fullName).isOf("split");
+
+    // one condition on a nested element keeps the dotted path, and stays right
+    this.check(this.repository().find(this.person.pets.any().with(pet -> pet.toys.any().name.is("ringy"))))
+            .toList(Person::fullName).hasContentInAnyOrder("split", "both");
+    this.check(this.repository().find(this.person.pets.any().with(pet -> pet.toys.any().type.is(ToyType.robot))))
+            .toList(Person::fullName).hasContentInAnyOrder("split", "both");
+  }
+
   @Test
   public void stringLength() {
     assumeFeature(Feature.STRING_LENGTH);
