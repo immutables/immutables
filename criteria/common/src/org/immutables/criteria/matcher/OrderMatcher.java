@@ -28,14 +28,14 @@ public interface OrderMatcher extends Matcher {
    * Sort current expression in <i>ascending</i> order.
    */
   default Ordering asc() {
-    return Collation.of(Matchers.extract(this).path(), Ordering.Direction.ASCENDING);
+    return Collation.of(Matchers.extract(this).fullPath(), Ordering.Direction.ASCENDING);
   }
 
   /**
    * Sort current expression in <i>descending</i> order.
    */
   default Ordering desc() {
-    return Collation.of(Matchers.extract(this).path(), Ordering.Direction.DESCENDING);
+    return Collation.of(Matchers.extract(this).fullPath(), Ordering.Direction.DESCENDING);
   }
 
 }

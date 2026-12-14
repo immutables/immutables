@@ -26,10 +26,13 @@ import org.immutables.criteria.backend.StandardOperations;
 import org.immutables.criteria.backend.WriteResult;
 import org.immutables.criteria.expression.Collation;
 import org.immutables.criteria.expression.Expression;
+import org.immutables.criteria.expression.Path;
 import org.immutables.criteria.expression.Query;
 import org.reactivestreams.Publisher;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
@@ -129,13 +132,14 @@ public class InMemoryBackend implements Backend {
       if (!query.collations().isEmpty()) {
         Comparator<Object> comparator = null;
         for (Collation collation: query.collations()) {
-          Function<Object, Comparable<Object>> fn = obj -> (Comparable<Object>) pathExtractor.extract(collation.path(), obj);
+          final boolean ascending = collation.direction().isAscending();
+          Function<Object, Comparable<Object>> fn = obj -> sortValue(collation.path(), obj, ascending);
           // an absent value has to be ordered, not dereferenced. Missing values sort first when
           // ascending and, since the comparator is reversed below, last when descending. That is
           // the order mongo (and most other backends) produce for a null / missing attribute
           Comparator<Object> newComparator = Comparator.comparing(fn,
                   Comparator.nullsFirst(Comparator.<Comparable<Object>>naturalOrder()));
-          if (!collation.direction().isAscending()) {
+          if (!ascending) {
             newComparator = newComparator.reversed();
           }
 
@@ -172,6 +176,28 @@ public class InMemoryBackend implements Backend {
       }
 
       return Flowable.fromIterable(stream.collect(Collectors.toList()));
+    }
+
+    /**
+     * Value {@code instance} is ordered by. An array is reduced the way mongo does, to its
+     * smallest value when ascending and its largest when descending; no value at all sorts as
+     * missing.
+     */
+    @Nullable
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private Comparable<Object> sortValue(Path path, Object instance, boolean ascending) {
+      List<Object> values = pathExtractor.extractAll(path, instance);
+
+      if (values.isEmpty()) {
+        return null;
+      }
+
+      if (values.size() == 1) {
+        return (Comparable<Object>) values.get(0);
+      }
+
+      Comparator<Object> natural = (Comparator) Comparator.naturalOrder();
+      return (Comparable<Object>) (ascending ? Collections.min(values, natural) : Collections.max(values, natural));
     }
 
     private Publisher<WriteResult> update(StandardOperations.Update op) {
