@@ -196,7 +196,7 @@ class ExpressionInterpreter implements Function<Object, Object> {
       final Operator op = call.operator();
 
       if (op == Operators.EQUAL || op == Operators.NOT_EQUAL) {
-        final boolean equals = Objects.equals(left, right);
+        final boolean equals = valuesEqual(left, right);
         return (op == Operators.EQUAL) == equals;
       }
 
@@ -205,7 +205,7 @@ class ExpressionInterpreter implements Function<Object, Object> {
         @SuppressWarnings("unchecked")
         final Iterable<Object> rightValue = (Iterable<Object>) right;
         final Stream<Object> stream = StreamSupport.stream(rightValue.spliterator(), false);
-        return op == Operators.IN ? stream.anyMatch(r -> Objects.equals(left, r)) : stream.noneMatch(r -> Objects.equals(left, r));
+        return op == Operators.IN ? stream.anyMatch(r -> valuesEqual(left, r)) : stream.noneMatch(r -> valuesEqual(left, r));
       }
 
       if (op == IterableOperators.HAS_SIZE) {
@@ -218,20 +218,28 @@ class ExpressionInterpreter implements Function<Object, Object> {
 
       if (op == IterableOperators.CONTAINS) {
         Preconditions.checkArgument(left instanceof Iterable, "%s is not iterable", left);
-        return Iterables.contains((Iterable<?>) left, right);
+        // not Iterables.contains: an element is looked up with the same equality as Operators.EQUAL
+        return StreamSupport.stream(((Iterable<?>) left).spliterator(), false)
+                .anyMatch(element -> valuesEqual(element, right));
       }
 
       // comparables
       if (ComparableOperators.isComparable(call.operator())) {
-        Preconditions.checkArgument(left instanceof Comparable, "%s is not comparable", left);
-        @SuppressWarnings("unchecked")
-        final Comparable<Object> leftComparable = (Comparable<Object>) left;
+        final int compare;
+        if (left instanceof Number && right instanceof Number) {
+          // by value, as EQUAL is. compareTo would throw for two numbers of different types
+          compare = Numbers.compare((Number) left, (Number) right);
+        } else {
+          Preconditions.checkArgument(left instanceof Comparable, "%s is not comparable", left);
+          @SuppressWarnings("unchecked")
+          final Comparable<Object> leftComparable = (Comparable<Object>) left;
 
-        Preconditions.checkArgument(right instanceof Comparable, "%s is not comparable", right);
-        @SuppressWarnings("unchecked")
-        final Comparable<Object> rightComparable = (Comparable<Object>) right;
+          Preconditions.checkArgument(right instanceof Comparable, "%s is not comparable", right);
+          @SuppressWarnings("unchecked")
+          final Comparable<Object> rightComparable = (Comparable<Object>) right;
 
-        final int compare = leftComparable.compareTo(rightComparable);
+          compare = leftComparable.compareTo(rightComparable);
+        }
 
         if (op == ComparableOperators.GREATER_THAN) {
           return compare > 0;
@@ -269,6 +277,18 @@ class ExpressionInterpreter implements Function<Object, Object> {
       }
 
       throw new UnsupportedOperationException("Unsupported binary call " + call);
+    }
+
+    /**
+     * Equality between a stored value and a queried one. Two numbers are compared by value, see
+     * {@link Numbers}; anything else by {@link Objects#equals}.
+     */
+    private static boolean valuesEqual(Object left, Object right) {
+      if (left instanceof Number && right instanceof Number) {
+        return Numbers.equal((Number) left, (Number) right);
+      }
+
+      return Objects.equals(left, right);
     }
 
     @Override
