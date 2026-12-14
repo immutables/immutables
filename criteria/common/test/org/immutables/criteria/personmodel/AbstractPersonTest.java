@@ -667,6 +667,42 @@ public abstract class AbstractPersonTest {
     this.check(this.repository().find(this.person.pets.any().with(pet -> pet.collar.tags.any().not(t -> t.is("rescue"))))).toList(Person::fullName).isOf("Adam");
   }
 
+  /** {@code none()} against the expression it is easy to mistake for it, {@code any().isNot()}. */
+  @Test
+  public void iterableNone() {
+    this.assumeFeature(Feature.ITERABLE_ANY);
+    final PersonGenerator generator = new PersonGenerator();
+    // no pets
+    this.insert(generator.next().withFullName("John"));
+    // empty pets
+    this.insert(generator.next().withFullName("Mary").withPets(Collections.emptyList()));
+    // one pet, named fluffy
+    this.insert(generator.next().withFullName("Adam").withPets(
+            ImmutablePet.builder().name("fluffy").type(Pet.PetType.gecko).build()));
+    // one pet, not named fluffy
+    this.insert(generator.next().withFullName("Paul").withPets(
+            ImmutablePet.builder().name("nummy").type(Pet.PetType.cat).build()));
+    // two pets, one of them named fluffy
+    this.insert(generator.next().withFullName("Emma").withPets(
+            ImmutablePet.builder().name("fluffy").type(Pet.PetType.dog).build(),
+            ImmutablePet.builder().name("oopsy").type(Pet.PetType.panda).build()));
+
+    this.check(this.repository().find(this.person.pets.none().name.is("fluffy")))
+            .toList(Person::fullName).hasContentInAnyOrder("John", "Mary", "Paul");
+    this.check(this.repository().find(this.person.pets.none().type.is(Pet.PetType.gecko)))
+            .toList(Person::fullName).hasContentInAnyOrder("John", "Mary", "Paul", "Emma");
+    this.check(this.repository().find(this.person.pets.none().name.is("daisy")))
+            .toList(Person::fullName).hasContentInAnyOrder("John", "Mary", "Adam", "Paul", "Emma");
+
+    // the question none() is not: some element is not named fluffy
+    this.check(this.repository().find(this.person.pets.any().name.isNot("fluffy")))
+            .toList(Person::fullName).hasContentInAnyOrder("Paul", "Emma");
+
+    // several conditions bound to the element none() is about
+    this.check(this.repository().find(this.person.pets.none().with(pet -> pet.name.is("fluffy").and(pet.type.is(Pet.PetType.gecko)))))
+            .toList(Person::fullName).hasContentInAnyOrder("John", "Mary", "Paul", "Emma");
+  }
+
   @Test
   public void stringLength() {
     assumeFeature(Feature.STRING_LENGTH);

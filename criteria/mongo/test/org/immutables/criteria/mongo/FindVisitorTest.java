@@ -149,6 +149,15 @@ class FindVisitorTest {
         .matches("{pets: {$elemMatch: {name: {$ne: 'fluffy'}}}}");
   }
 
+  /** {@code none()} negates the condition over the iterable, not the field. */
+  @Test
+  void iterableNone() {
+    check(this.person.pets.none().name.is("fluffy"))
+        .matches("{pets: {$not: {$elemMatch: {name: 'fluffy'}}}}");
+    check(this.person.pets.none().with(p -> p.name.is("fluffy").and(p.name.is("buddy"))))
+        .matches("{pets: {$not: {$elemMatch: {$and: [{name: 'fluffy'}, {name: 'buddy'}]}}}}");
+  }
+
   private static QueryAssertion check(StringHolderCriteria criteria) {
     return QueryAssertion.ofFilter(Criterias.toQuery(criteria));
   }
