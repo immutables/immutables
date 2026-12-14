@@ -30,13 +30,8 @@ import org.immutables.criteria.expression.OptionalOperators;
 import org.immutables.criteria.expression.Path;
 import org.immutables.criteria.expression.StringOperators;
 
-import javax.annotation.Nullable;
-import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -230,15 +225,21 @@ class ExpressionInterpreter implements Function<Object, Object> {
 
       // comparables
       if (ComparableOperators.isComparable(call.operator())) {
-        Preconditions.checkArgument(left instanceof Comparable, "%s is not comparable", left);
-        @SuppressWarnings("unchecked")
-        final Comparable<Object> leftComparable = (Comparable<Object>) left;
+        final int compare;
+        if (left instanceof Number && right instanceof Number) {
+          // by value, as EQUAL is. compareTo would throw for two numbers of different types
+          compare = Numbers.compare((Number) left, (Number) right);
+        } else {
+          Preconditions.checkArgument(left instanceof Comparable, "%s is not comparable", left);
+          @SuppressWarnings("unchecked")
+          final Comparable<Object> leftComparable = (Comparable<Object>) left;
 
-        Preconditions.checkArgument(right instanceof Comparable, "%s is not comparable", right);
-        @SuppressWarnings("unchecked")
-        final Comparable<Object> rightComparable = (Comparable<Object>) right;
+          Preconditions.checkArgument(right instanceof Comparable, "%s is not comparable", right);
+          @SuppressWarnings("unchecked")
+          final Comparable<Object> rightComparable = (Comparable<Object>) right;
 
-        final int compare = leftComparable.compareTo(rightComparable);
+          compare = leftComparable.compareTo(rightComparable);
+        }
 
         if (op == ComparableOperators.GREATER_THAN) {
           return compare > 0;
@@ -279,56 +280,15 @@ class ExpressionInterpreter implements Function<Object, Object> {
     }
 
     /**
-     * Equality between a stored value and a queried one.
-     *
-     * <p>Scale is a property of the representation, not of the number, so {@code 2.00} and
-     * {@code 2} are the same value. {@link Objects#equals} disagrees, which would make this
-     * backend return a different result-set than the database it mirrors for the same criterion.
-     * Ordering already treats the two as tied, since it goes through {@link Comparable}.
+     * Equality between a stored value and a queried one. Two numbers are compared by value, see
+     * {@link Numbers}; anything else by {@link Objects#equals}.
      */
     private static boolean valuesEqual(Object left, Object right) {
-      if (left instanceof Number && right instanceof Number && !left.equals(right)) {
-        return numbersEqual((Number) left, (Number) right);
+      if (left instanceof Number && right instanceof Number) {
+        return Numbers.equal((Number) left, (Number) right);
       }
 
       return Objects.equals(left, right);
-    }
-
-    private static boolean numbersEqual(Number left, Number right) {
-      BigDecimal leftDecimal = toBigDecimal(left);
-      BigDecimal rightDecimal = toBigDecimal(right);
-      if (leftDecimal == null || rightDecimal == null) {
-        // infinity, NaN or a Number implementation with no exact decimal value
-        return Double.compare(left.doubleValue(), right.doubleValue()) == 0;
-      }
-
-      return leftDecimal.compareTo(rightDecimal) == 0;
-    }
-
-    /**
-     * Exact decimal value of {@code number} or {@code null} when it has none.
-     */
-    @Nullable
-    private static BigDecimal toBigDecimal(Number number) {
-      if (number instanceof BigDecimal) {
-        return (BigDecimal) number;
-      }
-
-      if (number instanceof BigInteger) {
-        return new BigDecimal((BigInteger) number);
-      }
-
-      if (number instanceof Byte || number instanceof Short || number instanceof Integer
-              || number instanceof Long || number instanceof AtomicInteger || number instanceof AtomicLong) {
-        return BigDecimal.valueOf(number.longValue());
-      }
-
-      if (number instanceof Double || number instanceof Float) {
-        double value = number.doubleValue();
-        return Double.isFinite(value) ? BigDecimal.valueOf(value) : null;
-      }
-
-      return null;
     }
 
     @Override
