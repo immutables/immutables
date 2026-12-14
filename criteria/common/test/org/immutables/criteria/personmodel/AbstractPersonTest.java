@@ -64,7 +64,8 @@ public abstract class AbstractPersonTest {
     ITERABLE_SIZE, // supports filtering on iterables sizes
     ITERABLE_CONTAINS, // can search inside inner collections
     ITERABLE_ANY, // can search inside a nested inner collections
-    STRING_LENGTH
+    STRING_LENGTH,
+    ORDER_BY_ARRAY_PATH // ordering by a path which crosses an array
   }
 
   protected final PersonCriteria person = PersonCriteria.person;
@@ -665,6 +666,25 @@ public abstract class AbstractPersonTest {
     this.check(this.repository().find(this.person.pets.any().with(pet -> pet.collar.tags.any().is("rescue").and(pet.name.is("fluffy"))))).toList(Person::fullName).isOf("Adam");
     // NOT with nested ANY through plain object
     this.check(this.repository().find(this.person.pets.any().with(pet -> pet.collar.tags.any().not(t -> t.is("rescue"))))).toList(Person::fullName).isOf("Adam");
+  }
+
+  /** Ordering by a path which crosses an array: smallest ascending, largest descending. */
+  @Test
+  public void orderByArrayPath() {
+    assumeFeature(Feature.ORDER_BY_ARRAY_PATH);
+    final PersonGenerator generator = new PersonGenerator();
+    insert(generator.next().withFullName("many").withPets(
+            ImmutablePet.builder().name("z").type(Pet.PetType.gecko).build(),
+            ImmutablePet.builder().name("a").type(Pet.PetType.cat).build()));
+    insert(generator.next().withFullName("one").withPets(
+            ImmutablePet.builder().name("m").type(Pet.PetType.dog).build()));
+    insert(generator.next().withFullName("empty").withPets(Collections.emptyList()));
+
+    check(repository().findAll().orderBy(person.pets.any().name.asc()))
+            .toList(Person::fullName).isOf("empty", "many", "one");
+
+    check(repository().findAll().orderBy(person.pets.any().name.desc()))
+            .toList(Person::fullName).isOf("many", "one", "empty");
   }
 
   @Test
