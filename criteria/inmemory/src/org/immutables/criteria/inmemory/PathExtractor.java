@@ -19,6 +19,7 @@ package org.immutables.criteria.inmemory;
 import org.immutables.criteria.expression.Path;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 interface PathExtractor {
 
@@ -27,4 +28,10 @@ interface PathExtractor {
    */
   @Nullable
   Object extract(Path path, Object instance);
+
+  /**
+   * Extract every value {@code path} names in {@code instance}. A path which crosses an array
+   * names one value per element; a path which is absent names none.
+   */
+  List<Object> extractAll(Path path, Object instance);
 }
