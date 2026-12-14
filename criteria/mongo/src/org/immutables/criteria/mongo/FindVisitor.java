@@ -324,6 +324,11 @@ class FindVisitor extends AbstractExpressionVisitor<Bson> {
     }
   }
 
+  private static boolean isCompound(Call call) {
+    Operator operator = call.operator();
+    return operator == Operators.AND || operator == Operators.OR || operator == Operators.NOT;
+  }
+
   /** Simple holder for the result of unwinding consecutive ANY operators. */
   private static class UnwoundAny {
     final Path path;
@@ -398,8 +403,10 @@ class FindVisitor extends AbstractExpressionVisitor<Bson> {
           UnwoundAny unwound = unwindAny(argCall);
           Path nestedPrefix = appendPath(anyPrefix, unwound.path);
           Call inner = unwound.inner;
-          if (inner.operator() == Operators.AND || inner.operator() == Operators.OR || inner.operator() == Operators.NOT) {
-            conditions.add(this.buildElemMatchCondition(inner, nestedPrefix));
+          if (isCompound(inner)) {
+            // several conditions have to hold for one element of the nested array, so it needs an
+            // $elemMatch of its own. As dotted paths they would be free to match different elements
+            conditions.add(Filters.elemMatch(this.naming.name(nestedPrefix), this.buildElemMatchCondition(inner, null)));
           } else {
             conditions.add(this.buildLeafCondition(inner, nestedPrefix));
           }
@@ -426,7 +433,14 @@ class FindVisitor extends AbstractExpressionVisitor<Bson> {
       // Unwrap any nested ANY operators, accumulating path into anyPrefix
       if (call.operator() == IterableOperators.ANY) {
         UnwoundAny unwound = unwindAny(call);
-        anyPrefix = appendPath(anyPrefix, unwound.path);
+        Path nestedPrefix = appendPath(anyPrefix, unwound.path);
+        if (isCompound(unwound.inner)) {
+          // "no element satisfies all of these". De Morgan over dotted paths asks instead whether
+          // some element violates one of them, which the same data answers differently
+          return Filters.not(Filters.elemMatch(this.naming.name(nestedPrefix),
+                  this.buildElemMatchCondition(unwound.inner, null)));
+        }
+        anyPrefix = nestedPrefix;
         call = unwound.inner;
       }
 
