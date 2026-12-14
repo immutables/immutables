@@ -22,29 +22,16 @@ import java.math.BigInteger;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Compares numbers by value, across types and scales.
- *
- * <p>{@link Object#equals} compares the representation instead: {@code BigDecimal} is equal only
- * at the same scale, and numbers of different types are never equal. A database compares the
- * value, so a backend which mirrors one has to do the same or return a different result-set for
- * the same criterion.
- */
+/** Compares numbers by value, across types and scales. */
 final class Numbers {
 
   private Numbers() {}
 
-  /**
-   * Whether both numbers hold the same value, whatever their type or scale.
-   */
+  /** Whether both numbers hold the same value, whatever their type or scale. */
   static boolean equal(Number left, Number right) {
     return compare(left, right) == 0;
   }
 
-  /**
-   * Negative, zero or positive as {@code left} is less than, equal to or greater than
-   * {@code right}.
-   */
   static int compare(Number left, Number right) {
     BigDecimal leftDecimal = toBigDecimal(left);
     BigDecimal rightDecimal = toBigDecimal(right);
@@ -58,9 +45,7 @@ final class Numbers {
     return leftDecimal.compareTo(rightDecimal);
   }
 
-  /**
-   * Exact decimal value of {@code number}, or {@code null} when it has none.
-   */
+  /** Exact decimal value of {@code number}, or {@code null} when it has none. */
   @Nullable
   private static BigDecimal toBigDecimal(Number number) {
     if (number instanceof BigDecimal) {
