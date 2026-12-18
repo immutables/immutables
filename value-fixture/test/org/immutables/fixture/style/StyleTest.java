@@ -18,6 +18,8 @@ package org.immutables.fixture.style;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.*;
+import org.immutables.fixture.builder.ImmutableAttributeBuilderAcrossPackages;
+import org.immutables.fixture.deep.ImmutableDeepAcrossPackages;
 import org.junit.jupiter.api.Test;
 import static org.immutables.check.Checkers.check;
 
@@ -39,6 +41,22 @@ public class StyleTest {
   public void packageVisibility() {
     check(Modifier.isPublic(LoweredVisibility.class.getModifiers()));
     check(!Modifier.isPublic(ImmutableLoweredVisibility.class.getModifiers()));
+  }
+
+  /** An attribute is normalized to the implementation type only where that type can be named. */
+  @Test
+  public void packageVisibilityAcrossPackages() {
+    check(hiddenAttributeType(ImmutableDeepAcrossPackages.class)).is("LoweredVisibility");
+    check(hiddenAttributeType(ImmutableAttributeBuilderAcrossPackages.class)).is("LoweredVisibility");
+    check(hiddenAttributeType(ImmutableDeepWithinPackage.class)).is("ImmutableLoweredVisibility");
+  }
+
+  private static String hiddenAttributeType(Class<?> type) {
+    try {
+      return type.getMethod("hidden").getReturnType().getSimpleName();
+    } catch (NoSuchMethodException e) {
+      throw new AssertionError(e);
+    }
   }
 
   @Test
