@@ -19,6 +19,7 @@ package org.immutables.criteria.mongo;
 import org.immutables.criteria.Criterias;
 import org.immutables.criteria.matcher.PresentAbsentMatcher;
 import org.immutables.criteria.personmodel.PersonCriteria;
+import org.immutables.criteria.personmodel.Toy.ToyType;
 import org.immutables.criteria.typemodel.StringHolderCriteria;
 import org.junit.jupiter.api.Test;
 
@@ -147,6 +148,28 @@ class FindVisitorTest {
     // NOT inside any() -> $elemMatch with negated operator
     check(this.person.pets.any().not(p -> p.name.is("fluffy")))
         .matches("{pets: {$elemMatch: {name: {$ne: 'fluffy'}}}}");
+  }
+
+  /** A nested {@code any().with(...)} gets an {@code $elemMatch} of its own. */
+  @Test
+  void iterableAnyNestedCompound() {
+    // on its own the consecutive ANYs are unwound into one path
+    check(this.person.pets.any().with(p -> p.toys.any().with(t -> t.name.is("ringy").and(t.type.is(ToyType.robot)))))
+        .matches("{'pets.toys': {$elemMatch: {$and: [{name: 'ringy'}, {type: 'robot'}]}}}");
+
+    // beside a condition on the element it is nested in
+    check(this.person.pets.any().with(p -> p.name.is("fluffy")
+            .and(p.toys.any().with(t -> t.name.is("ringy").and(t.type.is(ToyType.robot))))))
+        .matches("{pets: {$elemMatch: {$and: [{name: 'fluffy'},"
+            + " {toys: {$elemMatch: {$and: [{name: 'ringy'}, {type: 'robot'}]}}}]}}}");
+
+    // negated: no element satisfies all of them
+    check(this.person.pets.any().with(p -> p.not(q -> q.toys.any().with(t -> t.name.is("ringy").and(t.type.is(ToyType.robot))))))
+        .matches("{pets: {$elemMatch: {toys: {$not: {$elemMatch: {$and: [{name: 'ringy'}, {type: 'robot'}]}}}}}}");
+
+    // a single condition on the nested element stays a dotted path
+    check(this.person.pets.any().with(p -> p.name.is("fluffy").and(p.toys.any().name.is("ringy"))))
+        .matches("{pets: {$elemMatch: {$and: [{name: 'fluffy'}, {'toys.name': 'ringy'}]}}}");
   }
 
   private static QueryAssertion check(StringHolderCriteria criteria) {
