@@ -31,14 +31,16 @@ import java.util.Set;
 public class MongoPersonTest extends AbstractPersonTest {
 
   private final Backend backend;
+  private final boolean realMongo;
 
   MongoPersonTest(MongoDatabase database) {
     this.backend = new BackendResource(database).backend();
+    this.realMongo = MongoInstance.isRealMongo(database);
   }
 
   @Override
   protected Set<Feature> features() {
-    return EnumSet.of(Feature.DELETE, 
+    Set<Feature> features = EnumSet.of(Feature.DELETE, 
             Feature.QUERY, 
             Feature.QUERY_WITH_LIMIT,
             Feature.QUERY_WITH_PROJECTION,
@@ -52,6 +54,13 @@ public class MongoPersonTest extends AbstractPersonTest {
             Feature.ITERABLE_ANY,
             Feature.STRING_LENGTH
     );
+
+    // mongo-java-server has no notion of a collation and silently ignores one
+    if (realMongo) {
+      features.add(Feature.ORDER_BY_COLLATION);
+    }
+
+    return features;
   }
 
   @Override

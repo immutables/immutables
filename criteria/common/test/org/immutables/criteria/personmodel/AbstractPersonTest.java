@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -64,7 +65,8 @@ public abstract class AbstractPersonTest {
     ITERABLE_SIZE, // supports filtering on iterables sizes
     ITERABLE_CONTAINS, // can search inside inner collections
     ITERABLE_ANY, // can search inside a nested inner collections
-    STRING_LENGTH
+    STRING_LENGTH,
+    ORDER_BY_COLLATION // ordering under a locale
   }
 
   protected final PersonCriteria person = PersonCriteria.person;
@@ -710,6 +712,30 @@ public abstract class AbstractPersonTest {
             .toList(Person::fullName).hasContentInAnyOrder("split", "both");
     this.check(this.repository().find(this.person.pets.any().with(pet -> pet.toys.any().type.is(ToyType.robot))))
             .toList(Person::fullName).hasContentInAnyOrder("split", "both");
+  }
+
+  /**
+   * String ordering under a locale. Without one it is by code point, which no list may show.
+   */
+  @Test
+  public void orderByCollated() {
+    assumeFeature(Feature.ORDER_BY_COLLATION);
+    final PersonGenerator generator = new PersonGenerator();
+    insert(generator.next().withFullName("Zebra"));
+    insert(generator.next().withFullName("apple"));
+    insert(generator.next().withFullName("Ärger"));
+    insert(generator.next().withFullName("Strasse"));
+    insert(generator.next().withFullName("Straße"));
+
+    check(repository().findAll().orderBy(person.fullName.asc()).locale(Locale.GERMAN))
+            .toList(Person::fullName).isOf("apple", "Ärger", "Strasse", "Straße", "Zebra");
+
+    check(repository().findAll().orderBy(person.fullName.desc()).locale(Locale.GERMAN))
+            .toList(Person::fullName).isOf("Zebra", "Straße", "Strasse", "Ärger", "apple");
+
+    // the same query without a locale, which is the order that must not reach a user
+    check(repository().findAll().orderBy(person.fullName.asc()))
+            .toList(Person::fullName).isOf("Strasse", "Straße", "Zebra", "apple", "Ärger");
   }
 
   @Test

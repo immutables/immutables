@@ -22,7 +22,9 @@ import com.mongodb.bulk.BulkWriteResult;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.ReplaceOneModel;
 import com.mongodb.client.model.ReplaceOptions;
+import com.mongodb.client.model.CountOptions;
 import com.mongodb.client.model.Sorts;
+import com.mongodb.reactivestreams.client.AggregatePublisher;
 import com.mongodb.client.model.changestream.FullDocument;
 import com.mongodb.reactivestreams.client.ChangeStreamPublisher;
 import com.mongodb.reactivestreams.client.FindPublisher;
@@ -150,27 +152,36 @@ class MongoSession implements Backend.Session {
               .withCodecRegistry(newRegistry);
     }
 
+    final Optional<com.mongodb.client.model.Collation> collation = collationOf(query);
+
     if (useAggregationPipeline) {
       // aggregations
       AggregationQuery agg = new AggregationQuery(query, pathNaming);
       if (query.count()) {
         // count will return single document like {count:1}
         // also for empty result-set mongo does not return single(0) but empty publisher
-        return Flowable.fromPublisher(collection.aggregate(agg.toPipeline(), BsonDocument.class))
+        AggregatePublisher<BsonDocument> aggregate = collection.aggregate(agg.toPipeline(), BsonDocument.class);
+        collation.ifPresent(aggregate::collation);
+        return Flowable.fromPublisher(aggregate)
                 .map(d -> d.get("count").asNumber().longValue())
                 .defaultIfEmpty(0L); // return Single.just(0) for empty publisher
       }
-      return collection.aggregate(agg.toPipeline(), ProjectedTuple.class);
+      AggregatePublisher<ProjectedTuple> aggregate = collection.aggregate(agg.toPipeline(), ProjectedTuple.class);
+      collation.ifPresent(aggregate::collation);
+      return aggregate;
     }
 
     Bson filter = toBsonFilter(query);
 
     if (query.count()) {
       // simple form of count all (without distinct, aggregations etc.) : count(*)
-      return Flowable.fromPublisher(collection.countDocuments(filter));
+      CountOptions options = new CountOptions();
+      collation.ifPresent(options::collation);
+      return Flowable.fromPublisher(collection.countDocuments(filter, options));
     }
 
     final FindPublisher<?> find = collection.find(filter);
+    collation.ifPresent(find::collation);
 
     if (!query.collations().isEmpty()) {
       // add sorting
@@ -238,6 +249,16 @@ class MongoSession implements Backend.Session {
             .withUpdatedCount(x.getModifiedCount())
             .withInsertedCount(operation.upsert() ? x.getUpserts().size() : x.getInsertedCount())
             .withDeletedCount(x.getDeletedCount()));
+  }
+
+  /**
+   * Mongo collation for this query's locale, named the way ICU does ({@code de}, {@code de_AT}).
+   */
+  private static Optional<com.mongodb.client.model.Collation> collationOf(Query query) {
+    return query.locale()
+            .map(locale -> com.mongodb.client.model.Collation.builder()
+                    .locale(locale.toLanguageTag().replace('-', '_'))
+                    .build());
   }
 
   private Publisher<WriteResult> updateByQuery(StandardOperations.UpdateByQuery operation) {

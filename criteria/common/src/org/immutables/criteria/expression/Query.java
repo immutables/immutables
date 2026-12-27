@@ -21,6 +21,7 @@ import org.immutables.value.Value;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
 
@@ -46,6 +47,9 @@ public abstract class Query {
   public abstract List<Expression> projections();
 
   public abstract List<Collation> collations();
+
+  /** Locale values are compared under when ordering. */
+  public abstract Optional<Locale> locale();
 
   public abstract List<Expression> groupBy();
 

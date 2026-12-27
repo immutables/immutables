@@ -131,6 +131,11 @@ public class ElasticsearchBackend implements Backend {
         return Flowable.error(new UnsupportedOperationException("DISTINCT not yet supported by " + ElasticsearchBackend.class.getSimpleName()));
       }
 
+      if (query.locale().isPresent()) {
+        // refusing rather than answering in another order, which a caller cannot notice
+        return Flowable.error(new UnsupportedOperationException("Collation (locale) not yet supported by " + ElasticsearchBackend.class.getSimpleName()));
+      }
+
       if (query.count()) {
         return new CountCall(op, this).call().toFlowable();
       }
