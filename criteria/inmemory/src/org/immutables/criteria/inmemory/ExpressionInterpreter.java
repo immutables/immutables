@@ -32,6 +32,7 @@ import org.immutables.criteria.expression.StringOperators;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -277,6 +278,11 @@ class ExpressionInterpreter implements Function<Object, Object> {
         return iterable;
       }
 
+      if (value instanceof Object[]) {
+        return Arrays.asList((Object[]) value);
+      }
+
+      // a primitive array is not an Object[]
       Preconditions.checkArgument(value != null && value.getClass().isArray(),
               "%s is neither iterable nor an array", value);
 
