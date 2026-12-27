@@ -31,6 +31,7 @@ import org.immutables.criteria.expression.Path;
 import org.immutables.criteria.expression.StringOperators;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -137,7 +138,9 @@ class ExpressionInterpreter implements Function<Object, Object> {
         }
 
         Preconditions.checkArgument(value instanceof CharSequence, "Expected %s got %s", CharSequence.class.getSimpleName(), value.getClass().getName());
-        return op == StringOperators.TO_UPPER_CASE ? value.toString().toUpperCase() : value.toString().toLowerCase();
+        // mongo's $toUpper / $toLower know no locale, and neither may this
+        return op == StringOperators.TO_UPPER_CASE
+                ? value.toString().toUpperCase(Locale.ROOT) : value.toString().toLowerCase(Locale.ROOT);
       }
 
       if (op == Operators.AND || op == Operators.OR) {
