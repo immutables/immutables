@@ -23,6 +23,7 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Array;
 import java.lang.reflect.Member;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -94,6 +95,11 @@ class ReflectionExtractor implements PathExtractor {
       return iterable;
     }
 
+    if (value instanceof Object[]) {
+      return Arrays.asList((Object[]) value);
+    }
+
+    // a primitive array is not an Object[]
     if (value != null && value.getClass().isArray()) {
       int length = Array.getLength(value);
       List<Object> elements = new ArrayList<>(length);
