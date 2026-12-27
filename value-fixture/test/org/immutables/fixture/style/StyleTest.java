@@ -112,6 +112,8 @@ public class StyleTest {
     check(b).is(b);
     check(b).not(ImmutableUnderrideObjectMethods.builder().a(42).build()); // underridden equals by ref
 
+    check(ImmutableVarargsUnderride.builder().build()).hasToString("values=1");
+
     ImmutableStaticUnderride su = ImmutableStaticUnderride.builder().build();
     check(su).hasToString("!!!");
     check(su.hashCode()).is(-2);

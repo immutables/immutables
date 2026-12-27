@@ -11,11 +11,22 @@ public interface UnderrideObjectMethods {
   default String stringify() {
     return "%%%";
   }
+  static String stringify(String... values) {
+    return String.join(",", values);
+  }
   default int hash() {
     return -1;
   }
   default boolean equalTo(UnderrideObjectMethods b) {
     return this == b;
+  }
+
+  @Value.Style(underrideToString = "stringify")
+  @Value.Immutable
+  interface VarargsUnderride {
+    static String stringify(VarargsUnderride... values) {
+      return "values=" + values.length;
+    }
   }
 
   @Value.Style(underrideEquals = "equalTo", underrideHashCode = "hash", underrideToString = "stringify")

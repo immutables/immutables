@@ -37,6 +37,7 @@ import javax.lang.model.element.Name;
 import javax.lang.model.element.Parameterizable;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.ExecutableType;
 import javax.lang.model.type.TypeKind;
@@ -176,7 +177,7 @@ final class AccessorAttributesCollector {
               } else if (!styles.style().underrideToString().isEmpty()
                   && styles.style().underrideToString().equals(simpleName)) {
                 if (hasStaticModifier) {
-                  if (e.getParameters().size() == 1) {
+                  if (acceptsUnderrideReceiver(e, originalType)) {
                     this.type.underrideToString = new ValueType.UnderrideMethod(simpleName, true, definedIn);
                     this.type.isToStringDefined = true;
                   }
@@ -191,6 +192,16 @@ final class AccessorAttributesCollector {
         }
       }
     }
+  }
+
+  private boolean acceptsUnderrideReceiver(ExecutableElement method, TypeElement originalType) {
+    if (method.getParameters().size() != 1) return false;
+
+    TypeMirror parameter = method.getParameters().get(0).asType();
+    if (method.isVarArgs()) {
+      parameter = ((ArrayType) parameter).getComponentType();
+    }
+    return processing.getTypeUtils().isAssignable(originalType.asType(), parameter);
   }
 
   private boolean isElegibleAccessorMethod(Element element) {
