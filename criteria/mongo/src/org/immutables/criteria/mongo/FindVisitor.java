@@ -292,6 +292,11 @@ class FindVisitor extends AbstractExpressionVisitor<Bson> {
     } else if (notOperator == IterableOperators.IS_EMPTY || notOperator == IterableOperators.NOT_EMPTY) {
       Operator newOp = notOperator == IterableOperators.IS_EMPTY ? IterableOperators.NOT_EMPTY : IterableOperators.IS_EMPTY;
       return this.newCall(notCall, newOp);
+    } else if (notOperator == IterableOperators.ANY) {
+      // $not on the dotted path would negate per field rather than the condition
+      UnwoundAny unwound = unwindAny(notCall);
+      return Filters.not(Filters.elemMatch(this.naming.name(unwound.path),
+              this.buildElemMatchCondition(unwound.inner)));
     }
 
     // don't really know how to negate here

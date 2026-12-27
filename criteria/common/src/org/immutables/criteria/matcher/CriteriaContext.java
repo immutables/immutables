@@ -21,6 +21,7 @@ import org.immutables.criteria.expression.Expression;
 import org.immutables.criteria.expression.Expressions;
 import org.immutables.criteria.expression.ImmutableQuery;
 import org.immutables.criteria.expression.IterableOperators;
+import org.immutables.criteria.expression.Operators;
 import org.immutables.criteria.expression.Path;
 import org.immutables.criteria.expression.Query;
 import org.immutables.criteria.expression.Queryable;
@@ -148,6 +149,16 @@ public final class CriteriaContext implements Queryable {
    * Build {@link IterableMatcher#any()} sub-matcher.
    */
   public CriteriaContext any() {
+    return element(UnaryOperator.identity());
+  }
+
+  /** Build {@link IterableMatcher#none()} sub-matcher: {@link #any()} negated over the iterable. */
+  public CriteriaContext none() {
+    return element(Expressions::not);
+  }
+
+  /** Context scoped to an element. {@code lift} carries the condition back to the iterable. */
+  private CriteriaContext element(UnaryOperator<Expression> lift) {
     Path path = path();
     Class<?> newType; // new path starts at this root
     try {
@@ -158,7 +169,7 @@ public final class CriteriaContext implements Queryable {
     }
 
     Path newPath = Path.ofClass(newType);
-    Combiner combiner = ((left, right) -> Expressions.binaryCall(IterableOperators.ANY, path, right));
+    Combiner combiner = ((left, right) -> lift.apply(Expressions.binaryCall(IterableOperators.ANY, path, right)));
     return new CriteriaContext(previous, state.withCombiner(combiner).withPartial(newPath));
   }
 
@@ -214,10 +225,20 @@ public final class CriteriaContext implements Queryable {
   }
 
   private static boolean isPathExtention(Expression newExpression, Expression expression) {
-    if (newExpression instanceof Call && expression instanceof Call) {
-      return !((Call) newExpression).arguments().get(0).equals(((Call) expression).arguments().get(0));
+    Expression left = withoutNegation(newExpression);
+    Expression right = withoutNegation(expression);
+    if (left instanceof Call && right instanceof Call) {
+      return !((Call) left).arguments().get(0).equals(((Call) right).arguments().get(0));
     } else {
       return true;
     }
+  }
+
+  /** A negation carries the call it negates, so the comparison above has to look through it. */
+  private static Expression withoutNegation(Expression expression) {
+    if (expression instanceof Call && ((Call) expression).operator() == Operators.NOT) {
+      return ((Call) expression).arguments().get(0);
+    }
+    return expression;
   }
 }

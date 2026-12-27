@@ -58,6 +58,15 @@ public interface IterableMatcher<R, S, V> extends Matcher {
     return Matchers.extract(this).any().create();
   }
 
+  /**
+   * Match when no element of this iterable satisfies the condition. An empty iterable matches.
+   * Not the same as {@code any().name.isNot("x")}, which asks whether <em>some</em> element is
+   * not {@code x}.
+   */
+  default S none() {
+    return Matchers.extract(this).none().create();
+  }
+
   interface Self<R, V, P> extends Template<Self<R, V, P>, Self<R, V, P>, V, P>, Disjunction<Self<R, V, P>> {}
 
   interface Template<R, S, V, P> extends IterableMatcher<R, S, V>, Projection<P>, NotMatcher<R, Self<R, V, P>> {}
