@@ -179,9 +179,8 @@ public class InMemoryBackend implements Backend {
     }
 
     /**
-     * Value {@code instance} is ordered by. An array is reduced the way mongo does, to its
-     * smallest value when ascending and its largest when descending; no value at all sorts as
-     * missing.
+     * The value {@code instance} takes its position from. An array reduces to its smallest value
+     * when ascending and its largest when descending; no value at all sorts as missing.
      */
     @Nullable
     @SuppressWarnings({"unchecked", "rawtypes"})

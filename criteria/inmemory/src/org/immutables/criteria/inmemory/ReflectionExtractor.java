@@ -86,7 +86,7 @@ class ReflectionExtractor implements PathExtractor {
     return values;
   }
 
-  /** Elements of {@code value} when it is an array or {@link Iterable}, {@code value} otherwise. */
+  /** Elements of {@code value} when it is an array or {@link Iterable}, otherwise {@code value} alone. */
   private static Iterable<Object> elementsOf(@Nullable Object value) {
     if (value instanceof Iterable) {
       @SuppressWarnings("unchecked")

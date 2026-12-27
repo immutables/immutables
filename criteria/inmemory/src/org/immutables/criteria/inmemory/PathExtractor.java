@@ -30,8 +30,8 @@ interface PathExtractor {
   Object extract(Path path, Object instance);
 
   /**
-   * Extract every value {@code path} names in {@code instance}. A path which crosses an array
-   * names one value per element; a path which is absent names none.
+   * All values found at {@code path}. For {@code pets.name} over a person with two pets, two
+   * strings; for an absent path, none.
    */
   List<Object> extractAll(Path path, Object instance);
 }

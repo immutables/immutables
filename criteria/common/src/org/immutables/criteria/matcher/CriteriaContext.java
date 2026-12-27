@@ -91,8 +91,11 @@ public final class CriteriaContext implements Queryable {
     return Visitors.toPath(state.partial());
   }
 
-  /** Current path as seen from the entity root. Equal to {@link #path()} outside {@code any()}. */
-  public Path fullPath() {
+  /**
+   * Path from the entity root: {@code pets.name} for {@code pets.any().name}, where
+   * {@link #path()} gives {@code name}.
+   */
+  public Path pathFromRoot() {
     return prefixed(path());
   }
 
