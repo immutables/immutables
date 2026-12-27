@@ -19,6 +19,7 @@ package org.immutables.criteria.inmemory;
 import org.immutables.criteria.expression.Path;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 interface PathExtractor {
 
@@ -27,4 +28,10 @@ interface PathExtractor {
    */
   @Nullable
   Object extract(Path path, Object instance);
+
+  /**
+   * All values found at {@code path}. For {@code pets.name} over a person with two pets, two
+   * strings; for an absent path, none.
+   */
+  List<Object> extractAll(Path path, Object instance);
 }

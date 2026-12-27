@@ -50,7 +50,8 @@ public class MongoPersonTest extends AbstractPersonTest {
             Feature.ITERABLE_SIZE,
             Feature.ITERABLE_CONTAINS,
             Feature.ITERABLE_ANY,
-            Feature.STRING_LENGTH
+            Feature.STRING_LENGTH,
+            Feature.ORDER_BY_ARRAY_PATH
     );
   }
 

@@ -78,10 +78,38 @@ public final class CriteriaContext implements Queryable {
     default Expression defaultPartial() {
       return null;
     }
+
+    /** Array path {@link CriteriaContext#any()} stepped into. */
+    @Value.Default
+    @Nullable
+    default Path pathPrefix() {
+      return null;
+    }
   }
 
   public Path path() {
     return Visitors.toPath(state.partial());
+  }
+
+  /**
+   * Path from the entity root: {@code pets.name} for {@code pets.any().name}, where
+   * {@link #path()} gives {@code name}.
+   */
+  public Path pathFromRoot() {
+    return prefixed(path());
+  }
+
+  private Path prefixed(Path path) {
+    Path prefix = state.pathPrefix();
+    if (prefix == null) {
+      return path;
+    }
+
+    Path result = prefix;
+    for (Member member: path.members()) {
+      result = result.append(member);
+    }
+    return result;
   }
 
   ImmutableState state() {
@@ -159,7 +187,9 @@ public final class CriteriaContext implements Queryable {
 
     Path newPath = Path.ofClass(newType);
     Combiner combiner = ((left, right) -> Expressions.binaryCall(IterableOperators.ANY, path, right));
-    return new CriteriaContext(previous, state.withCombiner(combiner).withPartial(newPath));
+    return new CriteriaContext(previous, state.withCombiner(combiner)
+            .withPartial(newPath)
+            .withPathPrefix(prefixed(path)));
   }
 
   @Override
@@ -204,7 +234,8 @@ public final class CriteriaContext implements Queryable {
     ImmutableState newState = state.withCombiner(nextCombiner)
             .withCreator(creator)
             .withCurrent(newExpression)
-            .withPartial(state.defaultPartial());
+            .withPartial(state.defaultPartial())
+            .withPathPrefix(null);
 
     return new CriteriaContext(null, newState).create();
   }
