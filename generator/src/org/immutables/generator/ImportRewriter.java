@@ -767,8 +767,7 @@ public class ImportRewriter {
 
   private void addImport(Import imp) {
     imports.add(imp);
-    // we can use condition !imp.isStar, but we use more general check
-    if (!imp.classSegments.isEmpty()) {
+    if (!imp.isStar && imp.more == null && !imp.classSegments.isEmpty()) {
       usages.put(imp.local(), imp.asKey());
     }
   }
