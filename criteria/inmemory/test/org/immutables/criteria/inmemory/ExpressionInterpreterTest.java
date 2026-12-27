@@ -25,6 +25,7 @@ import org.immutables.criteria.personmodel.PersonCriteria;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Optional;
 
 import static org.immutables.check.Checkers.check;
@@ -110,6 +111,23 @@ public class ExpressionInterpreterTest {
     final ImmutablePerson person = example;
     check(evaluate(PersonCriteria.person, person));
     check(evaluate(PersonCriteria.person, person.withFullName("llll")));
+  }
+
+  /** Case folding is locale independent in mongo, so it has to be here too. */
+  @Test
+  public void caseFoldingIgnoresTheDefaultLocale() {
+    final PersonCriteria crit = PersonCriteria.person;
+    final Locale previous = Locale.getDefault();
+
+    try {
+      // turkish folds I to a dotless i, and i to a dotted I
+      Locale.setDefault(Locale.forLanguageTag("tr"));
+
+      check(evaluate(crit.fullName.toLowerCase().is("invoice"), example.withFullName("INVOICE")));
+      check(evaluate(crit.fullName.toUpperCase().is("INVOICE"), example.withFullName("invoice")));
+    } finally {
+      Locale.setDefault(previous);
+    }
   }
 
   private static boolean evaluate(PersonCriteria criteria, Person person) {
