@@ -18,6 +18,7 @@ package org.immutables.criteria.mongo;
 
 import com.mongodb.reactivestreams.client.MongoDatabase;
 import org.immutables.criteria.backend.Backend;
+import org.immutables.criteria.typemodel.AnyTemplate;
 import org.immutables.criteria.typemodel.BigDecimalTemplate;
 import org.immutables.criteria.typemodel.BooleanLogicTemplate;
 import org.immutables.criteria.typemodel.BooleanTemplate;
@@ -54,6 +55,13 @@ class MongoIntegrationTest {
   @Nested
   class String extends StringTemplate {
     private String() {
+      super(backend);
+    }
+  }
+
+  @Nested
+  class AnyTest extends AnyTemplate {
+    private AnyTest() {
       super(backend);
     }
   }
