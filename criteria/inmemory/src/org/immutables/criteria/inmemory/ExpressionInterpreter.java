@@ -30,6 +30,8 @@ import org.immutables.criteria.expression.OptionalOperators;
 import org.immutables.criteria.expression.Path;
 import org.immutables.criteria.expression.StringOperators;
 
+import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -113,8 +115,7 @@ class ExpressionInterpreter implements Function<Object, Object> {
           return UNKNOWN;
         }
 
-        Preconditions.checkArgument(value instanceof Iterable, "%s not iterable", value.getClass().getName());
-        final boolean empty = Iterables.isEmpty((Iterable<?>) value);
+        final boolean empty = Iterables.isEmpty(elementsOf(value));
         return (op == IterableOperators.IS_EMPTY) == empty;
       }
 
@@ -162,10 +163,7 @@ class ExpressionInterpreter implements Function<Object, Object> {
       if (op == IterableOperators.ANY) {
         Preconditions.checkArgument(call.arguments().size() == 2, "Expected two arguments for %s got %s", call, call.arguments().size());
         
-        final Object left = call.arguments().get(0).accept(this);
-        Preconditions.checkArgument(left instanceof Iterable, "%s is not iterable", left);
-        @SuppressWarnings("unchecked")
-        final Iterable<Object> leftIterable = (Iterable<Object>) left;
+        final Iterable<Object> leftIterable = elementsOf(call.arguments().get(0).accept(this));
         Preconditions.checkArgument(call.arguments().get(1) instanceof Call, "%s is not a call", call.arguments().get(1));
         final Call rightCall = (Call) call.arguments().get(1);
 
@@ -209,16 +207,13 @@ class ExpressionInterpreter implements Function<Object, Object> {
       }
 
       if (op == IterableOperators.HAS_SIZE) {
-        Preconditions.checkArgument(left instanceof Iterable, "%s is not iterable", left);
         Preconditions.checkArgument(right instanceof Number, "%s is not a number", left);
-        final Iterable<?> iter = (Iterable<?>) left;
         final int size = ((Number) right).intValue();
-        return Iterables.size(iter) == size;
+        return Iterables.size(elementsOf(left)) == size;
       }
 
       if (op == IterableOperators.CONTAINS) {
-        Preconditions.checkArgument(left instanceof Iterable, "%s is not iterable", left);
-        return Iterables.contains((Iterable<?>) left, right);
+        return Iterables.contains(elementsOf(left), right);
       }
 
       // comparables
@@ -269,6 +264,28 @@ class ExpressionInterpreter implements Function<Object, Object> {
       }
 
       throw new UnsupportedOperationException("Unsupported binary call " + call);
+    }
+
+    /**
+     * Elements of an iterable or array attribute. A {@code String[]} is not an {@link Iterable},
+     * while the criteria DSL offers the same operators on both.
+     */
+    private static Iterable<Object> elementsOf(Object value) {
+      if (value instanceof Iterable) {
+        @SuppressWarnings("unchecked")
+        Iterable<Object> iterable = (Iterable<Object>) value;
+        return iterable;
+      }
+
+      Preconditions.checkArgument(value != null && value.getClass().isArray(),
+              "%s is neither iterable nor an array", value);
+
+      int length = Array.getLength(value);
+      List<Object> elements = new ArrayList<>(length);
+      for (int i = 0; i < length; i++) {
+        elements.add(Array.get(value, i));
+      }
+      return elements;
     }
 
     @Override
