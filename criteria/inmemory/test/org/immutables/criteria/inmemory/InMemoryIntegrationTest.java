@@ -17,6 +17,7 @@
 package org.immutables.criteria.inmemory;
 
 import org.immutables.criteria.backend.Backend;
+import org.immutables.criteria.typemodel.AnyTemplate;
 import org.immutables.criteria.typemodel.BigDecimalTemplate;
 import org.immutables.criteria.typemodel.BooleanLogicTemplate;
 import org.immutables.criteria.typemodel.BooleanTemplate;
@@ -46,6 +47,13 @@ class InMemoryIntegrationTest {
   @Nested
   class StringTest extends StringTemplate {
     private StringTest() {
+      super(backend);
+    }
+  }
+
+  @Nested
+  class AnyTest extends AnyTemplate {
+    private AnyTest() {
       super(backend);
     }
   }
