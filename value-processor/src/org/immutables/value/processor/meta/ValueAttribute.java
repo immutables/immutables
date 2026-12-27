@@ -1446,10 +1446,12 @@ public final class ValueAttribute extends TypeIntrospectionBase implements HasSt
     }
   }
 
+  /** Whether the generated code of {@link #containingType} may name {@code p}'s implementation. */
   private boolean canAccessImplementation(Protoclass p) {
     return p.constitution().implementationVisibility().isPublic()
         || (!p.constitution().implementationVisibility().isPrivate()
-        && p.constitution().implementationPackage().equals(p.constitution().definingPackage()));
+        && p.constitution().implementationPackage()
+            .equals(containingType.constitution.implementationPackage()));
   }
 
   public String implementationModifiableType() {
