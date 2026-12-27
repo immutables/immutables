@@ -16,6 +16,8 @@
 
 package org.immutables.criteria.elasticsearch;
 
+import java.util.Locale;
+
 import org.immutables.criteria.backend.ContainerNaming;
 
 public interface IndexResolver {
@@ -34,7 +36,7 @@ public interface IndexResolver {
    * </p>
    */
   static IndexResolver defaultResolver() {
-    return entity -> ContainerNaming.DEFAULT.name(entity).toLowerCase();
+    return entity -> ContainerNaming.DEFAULT.name(entity).toLowerCase(Locale.ROOT);
   }
 
 }
