@@ -1476,6 +1476,15 @@ public @interface Value {
      * and then allowing adding any optional or collection attributes in any order before calling
      * the build method. This option also implies {@link #strictBuilder()} is automatically enabled.
      * <p>
+     * For a static method annotated with {@code @Builder.Factory}, use the generated method
+     * that returns the first stage. For example, with default names, call
+     * {@code ResponseBuilderStages.start()} for a factory method named {@code response} in
+     * {@code ResponseFactory}. Calling {@code new ResponseBuilder()} directly exposes all
+     * setters at once.
+     * <p>
+     * If you annotate {@code ResponseFactory} with {@link Value.Enclosing @Value.Enclosing},
+     * call {@code ImmutableResponseFactory.responseBuilder()} to get the first stage.
+     * <p>
      * <em>Note: this functionality may not play well with other functionality, may be auto-disabled
      * in certain configurations like implementations nested in builder.
      * </em>
